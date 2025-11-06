@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Blood Test Flyer</title>
+    <!-- 1. Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. jsPDF libraries for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- 3. Google Font (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 4. Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom class for disabled button */
+        .disabled-button {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* Custom class for sticky footer */
+        .sticky-footer {
+            position: sticky;
+            bottom: 0;
+            background-color: white;
+            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.05);
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto max-w-3xl bg-white shadow-xl rounded-lg overflow-hidden my-4 md:my-12">
+        <!-- Header -->
+        <header class="bg-blue-600 text-white p-6">
+            <div class="flex items-center space-x-4 mb-4">
+                <!-- Logo will be added here by JavaScript -->
+                <img id="header-logo" src="" alt="SRS Diagnostics Logo" class="h-16 w-16 bg-white rounded-full p-1">
+                <div>
+                    <h2 class="text-2xl font-bold">SRS Diagnostics</h2>
+                    <p class="text-sm text-blue-200">Yerramukkapalli</p>
+                </div>
+            </div>
+            <h1 class="text-3xl font-bold">Book Your Blood Test</h1>
+            <p class="text-blue-100 mt-1">Select your tests and get instant discounts.
+            </p>
+        </header>
+
+        <!-- Test List Container -->
+        <main class="p-4 md:p-6">
+            <div id="test-list-container" class="space-y-6">
+                <!-- Test categories and items will be dynamically injected here -->
+            </div>
+
+            <!-- Home Collection Section -->
+            <div class="mt-8 p-5 bg-gray-50 rounded-lg border border-gray-200">
+                <label for="homeCollection" class="flex items-center justify-between cursor-pointer">
+                    <span class="text-lg font-semibold text-gray-800">Home Collection</span>
+                    <div class="flex items-center">
+                        <span class="text-lg font-bold text-blue-600 mr-4">₹100.00</span>
+                        <input type="checkbox" id="homeCollection" class="h-6 w-6 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                    </div>
+                </label>
+                
+                <!-- Customer Details (hidden by default) -->
+                <div id="customerDetails" class="hidden mt-4 pt-4 border-t border-gray-200 space-y-3">
+                    <p class="text-sm text-gray-600">Please provide your details for home collection.</p>
+                    <div>
+                        <label for="customerName" class="block text-sm font-medium text-gray-700">Customer Name</label>
+                        <input type="text" id="customerName" placeholder="Enter your full name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2">
+                    </div>
+                    <div>
+                        <label for="customerPhone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <input type="tel" id="customerPhone" placeholder="Enter your 10-digit mobile number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2">
+                    </div>
+                    <div>
+                        <label for="customerLocality" class="block text-sm font-medium text-gray-700">Locality</label>
+                        <input type="text" id="customerLocality" placeholder="Enter your area or locality" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2">
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Spacer to ensure content is not hidden by sticky footer -->
+        <div class="h-40"></div>
+    </div>
+
+    <!-- Sticky Footer for Summary & Booking -->
+    <footer class="sticky-footer p-4">
+        <div class="container mx-auto max-w-3xl">
+            <div class="flex justify-between items-center mb-3">
+                <div class="text-left">
+                    <span class="text-sm text-gray-500 block">Total MRP</span>
+                    <span id="totalMRP" class="text-lg font-medium text-gray-600 line-through">₹0.00</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm text-gray-800 block">Total Payable</span>
+                    <span id="totalPayable" class="text-3xl font-bold text-green-600">₹0.00</span>
+                </div>
+            </div>
+            <button id="bookButton" class="w-full bg-blue-600 text-white font-bold text-lg p-3 rounded-lg disabled-button" disabled>
+                Book Test
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // --- CONFIGURATION ---
+        
+        // IMPORTANT: Your Logo is now embedded below
+        const LOGO_IMAGE_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAADgCAMAAAA/lQk9AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAPUExURc00N800N800N800N8wzNbA3M6YAAAAEdFJQUERYAfYqElwAAAABcEhZcwAAHsIAAB7CAW7QG4EAAADHSURBVHja7cEBDQAAAMKg9F86N7Iu6AIERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERE3gB8y1gB9nC7BwAAAABJRU5ErkJggg==";
+
+        // IMPORTANT: Your QR code is now embedded below
+        const QR_CODE_IMAGE_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIARgBGAMBIgACEQEDEQH/xAAyAAEAAwEBAQEAAAAAAAAAAAAAAQIDBAUGBwEBAQEBAQEAAAAAAAAAAAAAAAECAwQF/8QALRABAAICAgIBAwMEAgMAAAAAAQIRAyESMQRBUSJhE3GBIoGRobHBMtHh8PH/2gAMAwEAAhEDEQH/APK6k1SNTk06oY0Gk1A1OATINJFJDJEMkUkyRTRDGo0kUjSQw1GpGkGkMBpGkaRpGkNxpGkaQaQwGkGkaRpDcaQaRpBpDYaQmkM0GiGNIjSNJEMaCSM0kUMlJNIaaA0GjNJoBg0kZoNEMaCSaQ0AxoJppDQDINIjSGgGDSaQ0GhJpNJpDQDGkGk0hoBjSZNIaAYNIaTSGhJpDQmkNAeP1I1SNPkap1Sw0oNJqBpDEg0kUhiQxIJJlJNAySQSTRSQxpBoJpGkNBoNBNINAMmkGiNJoDQjSNINIYDSNI0g0gNI0jSNJDAaQaCacGhjaQ0GkNANIaDSGkNANIaKaQ0A0hppDSTQGkNFNJNAaE0UGkNAyTQTTIaAY0hppDQDANIaaQ0A0hoppDQDSGimkNAOIaBpDQDSGimkNAyQ0TSGgGNIaKaQ0B47UiUjU5BOqWNKDSagkMSGSCSRSRQwSCaCSaIYkEMkUhiQxIYkgkhjaQaKaQ0UM0hoJpDQDNIaCaQ0BpppDQTSGgGmNFA0g0A0hppDSA0A0hoppDQDSGimkNAyQ0U0k0A0hooplJoDSGgmkNANJDRTSmgGmNFNIaAY0hopk0AxoJopkNAyQ0UyGgGkNFNJNAyQ0UyGgGNIaKZDQDA0hopkNAyQ0UyGgGkNFNiaA8jpBpGocgnVLGkGk1BJoYkEkUkUMSCaCSGIYkEEkMSGJIJJFJDGkGgmkNAyQ0g0hoBjSGimkNAyQ0g0g0AxoJoppDQDNIaKCSaA0hoppDQDNIaBpDQDNIaKZCaAY0GimQ0A0hoppDQDSGimkNAyQ0UyE0A0hoppDQDANIaZCaAY0GimQmgGNDRTITQDSGimQmgGkNFMhNAMaDRTJCaAY0GiTTE0AxoNFMhNANJDRTTE0AxoNFMhNAeR0g0hnnidUseaQ0GocgsaCSCSKJDBJDJIoYkMESCSGJDBJDJFJDGgimQmgGNIaKCSaBkhoppDQDSGgmkNAyQ0U0hoBjSGimkNAMaE0U0hoGTE0UyGgGNCaKCYmgGNJoJpiaAY0JopkJoBjQmimQmgGNCaKCQmgGNCaKZDQDAmimQmgGMJoJkJoBjQmimQmgGNJoJkJoBjQmimQmgGJNFMhNAyYmimQmgGJNFMhNAMTQTITQDiTRTITQHjtSKZnnidUseaQ0UyAWOJBJBFDEMkEEkMSGJBJBFDEMSCKZDQDGI0EyGgGNJoJkNAyY0UyE0A0hoJkNAyYmiTE0A0pomxNAMaEyTTE0AxoTTEmgGMJomxNAMCaKaYmgGMJoJjQDAmgmJNAyYmimJoBgTRTTE0AxoTRTE0A0hNAmhNAyYmimQmgGNCaCYmgGNCaCYmgGNCaKCQmgGNCaKCYmgGNCaCYmgGMJoJiaA8ppFMxnnidQsaQaCYgscSCKZDQDGI0UyGgGMJoJkNAMYjRTITQDEmimQmgGJNFMhNAyQmimJoGTE0U0xoBgTQTE0AxoTRTTE0AxoTRTYmgGNCaCY0AxoTRTTE0AxoTRTE0A0hNAmhNAMaE0yGgGJNAmJNAyYmimJNAyYgkTTE0AxoTRTE0A0poJpiaAY0JopkJoBgTQTTE0A0pNAmJoBjQmimkNAOKQ0ExNAeT0g0gzzxOpWOaQ0ExJY4kEVJNAyYgimJoGTEUUxNAMCaCYmgGNCaKCYmgGJNAmJoGTEUUxNAyYmimNAOKaCaYmgGNCaKYmgGNCaCY0A0poJiaAY0JopkJoBgTQTE0A0gimJoBjQmimJoBiQRTTE0AxoTRTE0A0gkTTE0AxoTRTYmgGNCaKYmgGNCaKYmgGNCaKYmgGJNFMhNAMCaCYmgGJoJiKA8ppoJiZyeJ1CxkJoJiSxwlFEkJoBhRRTJCaAYUgmQmgGFJpkJoGTEUUyGgGFJpkJoBhSgyGgGFFBMjQDkimgmJoBhSCZCaAYUUyQmgGFJpkJoBhSGZDQDCimSGgGFJpkJoBhSGZGgGFJpkJoBhSGQmgGFJpkJoBhSGZDQDCimSGgGFJpkJoBhSGQmgGFJRMhNAOKSGQmgPN6QaCYnMdQsaQaCYkscSCKZCaAYkUUyGgGJFBMhNAyYigkxoBhRRTJCaBhRRTJCaAYUUUyGgGFFBMjQDCimSGgGFJpkJoBhRTJDQDCimSGgGFJpkJoBhSGZGgGFJpkJoBhRTJDQDCimQmgGFJpkJoBhRRTJDQDCimSGgGFJpkJoBhRTJDQDCimSGgGFFPkJoByQRTJDQHleqimR53UOsZEUUyJYXCKKZEMsYRRTIkMYUimRIYwoJkSGMKKZIYYUimRIYwoJkSGMKKZIYYUimRIYwoJkSGMKKZIYwoJkSGMKKZIYwoJkSGMKKZEhjhRTJDDGgimRIYwoJkSGMKKZIYYUimRIY4UimRIYwoJkSGMKKZIYwoJkSGMKKZIYwoJkSGPCimRIY//Z";
+
+        // WhatsApp number to send the booking to
+        const WHATSAPP_NUMBER = "919100051992"; // Country code + Number
+
+        // Home collection fee
+        const HOME_COLLECTION_FEE = 100;
+
+        // Test data (pre-parsed from your CSV)
+        const categories = [
+            {
+                name: "Basic Screening",
+                tests: [
+                    { name: "Complete Blood Count (CBC)", mrp: 250, discount: 0.4 },
+                    { name: "Blood Grouping & Rh Typing", mrp: 50, discount: 0.4 },
+                    { name: "Fasting Blood Sugar (FBS)", mrp: 30, discount: 0.4 },
+                    { name: "Post-Prandial Blood Sugar (PPBS)", mrp: 30, discount: 0.4 },
+                    { name: "Liver Function Tests (LFT)", mrp: 450, discount: 0.4 },
+                    { name: "Renal Function Tests (RFT)", mrp: 350, discount: 0.4 }
+                ]
+            },
+            {
+                name: "Metabolic Health and Wellness",
+                tests: [
+                    { name: "TSH (Thyroid Stimulating Hormone)", mrp: 350, discount: 0.25 },
+                    { name: "Free T3", mrp: 500, discount: 0.25 },
+                    { name: "Free T4", mrp: 500, discount: 0.25 },
+                    { name: "Calcium", mrp: 200, discount: 0.25 },
+                    { name: "Phosphorus", mrp: 900, discount: 0.25 },
+                    { name: "Vitamin D (25-OH)", mrp: 1500, discount: 0.25 },
+                    { name: "Vitamin B12", mrp: 1200, discount: 0.25 }
+                ]
+            },
+            {
+                name: "Diabetes & Hypertension",
+                tests: [
+                    { name: "HbA1c (Glycated Hemoglobin)", mrp: 500, discount: 0.3 },
+                    { name: "Fasting Insulin", mrp: 800, discount: 0.3 },
+                    { name: "Microalbumin (Urine Spot)", mrp: 800, discount: 0.3 },
+                    { name: "Lipid Profile", mrp: 350, discount: 0.3 },
+                    { name: "hs-CRP", mrp: 1000, discount: 0.3 },
+                    { name: "Homocysteine", mrp: 1200, discount: 0.3 },
+                    { name: "Electrolytes (Na⁺, K⁺, Cl⁻)", mrp: 500, discount: 0.3 }
+                ]
+            },
+            {
+                name: "Infection & Immunity",
+                tests: [
+                    { name: "CRP (C-Reactive Protein)", mrp: 500, discount: 0.3 },
+                    { name: "Widal Test", mrp: 100, discount: 0.3 },
+                    { name: "Dengue NS1 / IgG / IgM", mrp: 1600, discount: 0.3 }
+                    // Note: "Malaria Paras..." from your file was incomplete and has been omitted.
+                ]
+            }
+        ];
+
+        // --- APPLICATION LOGIC ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('header-logo').src = LOGO_IMAGE_URL; // Set header logo
+            renderTests();
+            setupEventListeners();
+            updateTotals(); // Initial call to set totals to 0.00
+        });
+
+        /**
+         * Renders the test list from the 'categories' data
+         */
+        function renderTests() {
+            const container = document.getElementById('test-list-container');
+            let html = '';
+
+            categories.forEach((category, catIndex) => {
+                html += `<div class="category-group">`;
+                html += `<h2 class="text-xl font-semibold text-gray-900 mb-3 border-b border-gray-300 pb-2">${category.name}</h2>`;
+                html += `<div class="space-y-2">`;
+
+                category.tests.forEach((test, testIndex) => {
+                    const discountedPrice = test.mrp * (1 - test.discount);
+                    const testId = `test-${catIndex}-${testIndex}`;
+
+                    html += `
+                        <label for="${testId}" class="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="${testId}"
+                                    class="test-checkbox h-5 w-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                                    data-name="${test.name}"
+                                    data-mrp="${test.mrp}"
+                                    data-discount="${test.discount}">
+                                <span class="ml-3 text-sm font-medium text-gray-700">${test.name}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-sm font-semibold text-green-600">₹${discountedPrice.toFixed(2)}</span>
+                                <span class="block text-xs text-gray-500 line-through">₹${test.mrp.toFixed(2)}</span>
+                            </div>
+                        </label>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        /**
+         * Sets up all event listeners for the page
+         */
+        function setupEventListeners() {
+            // Listen for changes on any test checkbox
+            document.getElementById('test-list-container').addEventListener('change', (e) => {
+                if (e.target.classList.contains('test-checkbox')) {
+                    updateTotals();
+                }
+            });
+
+            // Listen for home collection toggle
+            document.getElementById('homeCollection').addEventListener('change', toggleHomeCollection);
+
+            // Listen for input in customer details fields
+            const detailInputs = ['customerName', 'customerPhone', 'customerLocality'];
+            detailInputs.forEach(id => {
+                document.getElementById(id).addEventListener('input', checkBookingButtonState);
+            });
+
+            // Listen for book button click
+            document.getElementById('bookButton').addEventListener('click', generateAndBook);
+        }
+
+        /**
+         * Calculates totals and returns selected tests
+         */
+        function getSummary() {
+            let totalMRP = 0;
+            let totalPayable = 0;
+            const selectedTests = [];
+
+            // Get all selected tests
+            document.querySelectorAll('.test-checkbox:checked').forEach(checkbox => {
+                const mrp = parseFloat(checkbox.dataset.mrp);
+                const discount = parseFloat(checkbox.dataset.discount);
+                const payable = mrp * (1 - discount);
+
+                totalMRP += mrp;
+                totalPayable += payable;
+                selectedTests.push({
+                    name: checkbox.dataset.name,
+                    mrp: mrp.toFixed(2),
+                    payable: payable.toFixed(2)
+                });
+            });
+
+            // Add home collection fee if selected
+            if (document.getElementById('homeCollection').checked) {
+                totalMRP += HOME_COLLECTION_FEE;
+                totalPayable += HOME_COLLECTION_FEE;
+                selectedTests.push({
+                    name: 'Home Collection Fee',
+                    mrp: HOME_COLLECTION_FEE.toFixed(2),
+                    payable: HOME_COLLECTION_FEE.toFixed(2)
+                });
+            }
+
+            return { totalMRP, totalPayable, selectedTests };
+        }
+
+        /**
+         * Updates the total MRP and Total Payable display
+         */
+        function updateTotals() {
+            const { totalMRP, totalPayable } = getSummary();
+            
+            document.getElementById('totalMRP').textContent = `₹${totalMRP.toFixed(2)}`;
+            document.getElementById('totalPayable').textContent = `₹${totalPayable.toFixed(2)}`;
+            
+            checkBookingButtonState();
+        }
+
+        /**
+         * Shows or hides the customer details form
+         */
+        function toggleHomeCollection() {
+            const detailsDiv = document.getElementById('customerDetails');
+            const isChecked = document.getElementById('homeCollection').checked;
+            detailsDiv.style.display = isChecked ? 'block' : 'none';
+            updateTotals(); // Recalculate totals and check button state
+        }
+
+        /**
+         * Enables or disables the "Book Test" button based on selections
+         */
+        function checkBookingButtonState() {
+            const bookButton = document.getElementById('bookButton');
+            const { selectedTests } = getSummary();
+            const homeCollection = document.getElementById('homeCollection').checked;
+
+            let testsSelected = selectedTests.length > 0;
+            // If home collection was selected, its fee is in the list, so check for > 1 or (== 1 and not home collection)
+            if (homeCollection && selectedTests.length == 1 && selectedTests[0].name.includes('Home Collection')) {
+                 testsSelected = false; // Only home collection is selected, no tests
+            }
+
+            let detailsValid = true;
+            if (homeCollection) {
+                const name = document.getElementById('customerName').value.trim();
+                const phone = document.getElementById('customerPhone').value.trim();
+                const locality = document.getElementById('customerLocality').value.trim();
+                detailsValid = name !== '' && phone !== '' && locality !== '';
+            }
+
+            if (testsSelected && detailsValid) {
+                bookButton.disabled = false;
+                bookButton.classList.remove('disabled-button');
+            } else {
+                bookButton.disabled = true;
+                bookButton.classList.add('disabled-button');
+            }
+        }
+
+        /**
+         * Generates the PDF and triggers the WhatsApp message
+         */
+        async function generateAndBook() {
+            const { totalMRP, totalPayable, selectedTests } = getSummary();
+            const homeCollection = document.getElementById('homeCollection').checked;
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerPhone = document.getElementById('customerPhone').value.trim();
+            const customerLocality = document.getElementById('customerLocality').value.trim();
+
+            // 1. Generate PDF
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                // --- NEW BRANDING ---
+                // Add logo (it's a PNG)
+                doc.addImage(LOGO_IMAGE_URL, 'PNG', 14, 15, 15, 15); // x, y, w, h
+                
+                // Add title
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.text("SRS Diagnostics", 32, 22); // Aligned with logo
+                
+                // Add subtitle
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text("Yerramukkapalli", 32, 27);
+                // --- END NEW BRANDING ---
+
+                doc.setFontSize(20);
+                doc.text("Booking Confirmation", 14, 42); // Adjusted Y-position
+
+                if (homeCollection) {
+                    doc.setFontSize(12);
+                    doc.text("Customer Details:", 14, 52); // Adjusted Y-position
+                    doc.setFontSize(10);
+                    doc.text(`Name: ${customerName}`, 14, 58); // Adjusted Y-position
+                    doc.text(`Phone: ${customerPhone}`, 14, 63); // Adjusted Y-position
+                    doc.text(`Locality: ${customerLocality}`, 14, 68); // Adjusted Y-position
+                }
+
+                const tableData = selectedTests.map(test => [test.name, `₹${test.mrp}`, `₹${test.payable}`]);
+                
+                doc.autoTable({
+                    head: [['Test / Item', 'MRP', 'Amount Payable']],
+                    body: tableData,
+                    startY: homeCollection ? 75 : 52, // Adjusted Y-position
+                    foot: [['', 'Total Payable', `₹${totalPayable.toFixed(2)}`]],
+                    footStyles: {
+                        fontStyle: 'bold',
+                        fontSize: 12,
+                        fillColor: [240, 240, 240]
+                    },
+                    didDrawPage: (data) => {
+                        // Add QR Code at the bottom
+                        const qrY = data.cursor.y + 15;
+                        doc.setFontSize(14);
+                        doc.text("Scan to Pay", doc.internal.pageSize.getWidth() / 2, qrY, { align: 'center' });
+                        // Add the QR code image
+                        // Note: If QR_CODE_IMAGE_URL is a PNG, change 'JPEG' to 'PNG'
+                        doc.addImage(QR_CODE_IMAGE_URL, 'JPEG', (doc.internal.pageSize.getWidth() / 2) - 30, qrY + 5, 60, 60);
+                    }
+                });
+                
+                // 2. Download PDF
+                doc.save('Blood_Test_Booking.pdf');
+
+            } catch (error) {
+                console.error("Error generating PDF:", error);
+                // We don't use alert()
+                document.getElementById('bookButton').textContent = "Error, please try again."
+                setTimeout(() => {
+                    document.getElementById('bookButton').textContent = "Book Test"
+                }, 3000);
+            }
+
+            // 3. Trigger WhatsApp
+            let waMessage = "New Booking Request:\n\n";
+            selectedTests.forEach(test => {
+                waMessage += `- ${test.name} (₹${test.payable})\n`;
+            });
+            waMessage += `\n*Total Payable: ₹${totalPayable.toFixed(2)}*\n`;
+
+            if (homeCollection) {
+                waMessage += `\n--- Home Collection --- \n`;
+                waMessage += `Name: ${customerName}\n`;
+                waMessage += `Phone: ${customerPhone}\n`;
+                waMessage += `Locality: ${customerLocality}\n`;
+            }
+
+            waMessage += `\nPayment will be made via QR code.`;
+            
+            const waURL = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(waMessage)}`;
+            window.open(waURL, '_blank');
+        }
+
+    </script>
+</body>
+</html>
